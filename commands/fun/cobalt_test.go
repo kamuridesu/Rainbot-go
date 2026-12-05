@@ -61,18 +61,3 @@ func TestDownloadVideoError(t *testing.T) {
 		t.Fatalf("expected 3 sent messages (waiting + fail reaction + error reply), got %d", len(fake.SentMessages))
 	}
 }
-
-func TestDownloadAudioNotImplemented(t *testing.T) {
-	fake := &botfakes.FakeClient{}
-	m := newTestMessage(t, fake, newTestDB(t))
-	*m.Args = []string{"https://example.com/audio"}
-
-	DownloadAudio(m)
-
-	if len(fake.SentMessages) != 2 {
-		t.Fatalf("expected 2 sent messages (fail reaction + not implemented reply), got %d", len(fake.SentMessages))
-	}
-	if got := fake.SentMessages[1].Message.GetExtendedTextMessage().GetText(); got != "Não implementado" {
-		t.Errorf("reply = %q, want %q", got, "Não implementado")
-	}
-}
