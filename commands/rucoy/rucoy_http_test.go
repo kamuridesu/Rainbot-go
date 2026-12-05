@@ -158,7 +158,11 @@ func TestRucoyInfoSuccess(t *testing.T) {
 				<tr><td>Guild</td><td>TestGuild</td></tr>
 				<tr><td>Title</td><td>Hero</td></tr>
 				<tr><td>Last Online</td><td>Online</td></tr>
-			</table>`))
+			</table>
+			<table><thead><tr><td>Recent character kills and deaths</td></tr></thead><tbody>
+				<tr><td>John killed <a href="/characters/Jane">Jane</a> - 1 day ago</td></tr>
+				<tr><td><a href="/characters/Enemy">Enemy</a> killed John - 2 days ago</td></tr>
+			</tbody></table>`))
 		case strings.Contains(r.URL.Path, "/api/calculator/experiences"):
 			w.Write([]byte(`[{"level":123,"expLoss":-1000,"goldBlackOneNeeded":50000}]`))
 		}
@@ -174,7 +178,9 @@ func TestRucoyInfoSuccess(t *testing.T) {
 		t.Fatalf("expected 2 sent messages (reaction + reply), got %d", len(fake.SentMessages))
 	}
 	text := lastReplyText(fake)
-	if !strings.Contains(text, "John") || !strings.Contains(text, "123") || !strings.Contains(text, "TestGuild") {
+	if !strings.Contains(text, "John") || !strings.Contains(text, "123") || !strings.Contains(text, "TestGuild") ||
+		!strings.Contains(text, "Mobwin: 1.000 XP") || strings.Contains(text, "XP Mobwin") ||
+		!strings.Contains(text, "PVP recente:\n- John killed Jane - 1 day ago\n- Enemy killed John - 2 days ago") {
 		t.Errorf("expected the reply to include player info, got %q", text)
 	}
 }
@@ -466,7 +472,7 @@ func TestUpskillHTTPError(t *testing.T) {
 
 func TestUplevelSuccess(t *testing.T) {
 	withRucoyServer(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("1000000"))
+		w.Write([]byte(`[{"level":350,"exp":1000000},{"level":400,"exp":2000000}]`))
 	})
 
 	fake := &botfakes.FakeClient{}
@@ -486,7 +492,7 @@ func TestUplevelSuccess(t *testing.T) {
 
 func TestUplevelWithDailyHours(t *testing.T) {
 	withRucoyServer(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("530000000"))
+		w.Write([]byte(`[{"level":350,"exp":1000000},{"level":400,"exp":531000000}]`))
 	})
 
 	fake := &botfakes.FakeClient{}
@@ -500,6 +506,27 @@ func TestUplevelWithDailyHours(t *testing.T) {
 		!strings.Contains(text, "Tempo estimado: 26 horas e 30 minutos") ||
 		!strings.Contains(text, "Treinando 8h por dia: 3 dias, 2 horas e 30 minutos") {
 		t.Errorf("expected daily training estimate in uplevel reply, got %q", text)
+	}
+}
+
+func TestUplevelUsesXPDifferenceBetweenLevels(t *testing.T) {
+	withRucoyServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`[
+			{"level":354,"exp":354288407},
+			{"level":375,"exp":486805559}
+		]`))
+	})
+
+	fake := &botfakes.FakeClient{}
+	m := newTestMessage(t, fake, newTestDB(t))
+	*m.Args = []string{"354", "375", "20kk"}
+
+	Uplevel(m)
+
+	text := lastReplyText(fake)
+	if !strings.Contains(text, "XP faltando: 132.517.152") ||
+		!strings.Contains(text, "Tempo estimado: 6 horas e 38 minutos") {
+		t.Errorf("expected XP difference between current and target levels, got %q", text)
 	}
 }
 

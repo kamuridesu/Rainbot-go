@@ -89,6 +89,31 @@ func TestParseRucoyCharacterInfo(t *testing.T) {
 	}
 }
 
+func TestParseRucoyRecentPVP(t *testing.T) {
+	data := `<table class="character-table"><thead><tr><td>Recent character kills and deaths</td></tr></thead><tbody>
+		<tr><td>John killed <a href="/characters/Jane">Jane</a> - about 1 hour ago</td></tr>
+		<tr><td><a href="/characters/Bob">Bob</a>, <a href="/characters/Ana">Ana</a> and John killed <a href="/characters/Max">Max</a> - 2 days ago</td></tr>
+		<tr><td>Enemy killed John - 3 days ago</td></tr>
+		<tr><td>One killed John - 4 days ago</td></tr>
+		<tr><td>Two killed John - 5 days ago</td></tr>
+		<tr><td>Three killed John - 6 days ago</td></tr>
+	</tbody></table>`
+
+	events := parseRucoyRecentPVP(data)
+	if len(events) != 5 {
+		t.Fatalf("expected 5 PvP events, got %d: %v", len(events), events)
+	}
+	if events[0] != "John killed Jane - about 1 hour ago" {
+		t.Errorf("first event = %q", events[0])
+	}
+	if events[1] != "Bob, Ana and John killed Max - 2 days ago" {
+		t.Errorf("second event = %q", events[1])
+	}
+	if events[4] != "Two killed John - 5 days ago" {
+		t.Errorf("fifth event = %q", events[4])
+	}
+}
+
 func TestParseRucoyLastOnlineDays(t *testing.T) {
 	tests := []struct {
 		name string

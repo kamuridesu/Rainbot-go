@@ -7,11 +7,16 @@ import (
 	"strings"
 )
 
+var (
+	rucoyCharacterRowRegex = regexp.MustCompile(`(?is)<tr>\s*<td>\s*([^<]+?)\s*</td>\s*<td>\s*(.*?)\s*</td>\s*</tr>`)
+	rucoyPVPTableRegex     = regexp.MustCompile(`(?is)<table[^>]*>\s*<thead[^>]*>\s*<tr[^>]*>\s*<td[^>]*>\s*Recent character kills and deaths\s*</td>\s*</tr>\s*</thead>\s*<tbody[^>]*>(.*?)</tbody>`)
+	rucoyPVPRowRegex       = regexp.MustCompile(`(?is)<tr[^>]*>\s*<td[^>]*>(.*?)</td>\s*</tr>`)
+	rucoyPunctuationRegex  = regexp.MustCompile(`\s+([,.:;])`)
+)
+
 func parseRucoyCharacterInfo(data string) RucoyCharacterInfo {
 	info := RucoyCharacterInfo{}
-	rowRegex := regexp.MustCompile(`(?is)<tr>\s*<td>\s*([^<]+?)\s*</td>\s*<td>\s*(.*?)\s*</td>\s*</tr>`)
-
-	for _, match := range rowRegex.FindAllStringSubmatch(data, -1) {
+	for _, match := range rucoyCharacterRowRegex.FindAllStringSubmatch(data, -1) {
 		if len(match) < 3 {
 			continue
 		}
@@ -33,7 +38,34 @@ func parseRucoyCharacterInfo(data string) RucoyCharacterInfo {
 		}
 	}
 
+	info.RecentPVP = parseRucoyRecentPVP(data)
+
 	return info
+}
+
+func parseRucoyRecentPVP(data string) []string {
+	tableMatch := rucoyPVPTableRegex.FindStringSubmatch(data)
+	if len(tableMatch) < 2 {
+		return nil
+	}
+
+	events := make([]string, 0, 5)
+	for _, rowMatch := range rucoyPVPRowRegex.FindAllStringSubmatch(tableMatch[1], -1) {
+		if len(rowMatch) < 2 {
+			continue
+		}
+
+		event := rucoyPunctuationRegex.ReplaceAllString(stripRucoyHTML(rowMatch[1]), "$1")
+		if event == "" {
+			continue
+		}
+		events = append(events, event)
+		if len(events) == 5 {
+			break
+		}
+	}
+
+	return events
 }
 
 func stripRucoyHTML(value string) string {

@@ -111,8 +111,8 @@ func RucoyInfo(m *messages.Message) {
 		statusValue = "Online"
 	}
 
-	m.Reply(fmt.Sprintf(
-		"Info Rucoy\n\nNome: %s\nLevel: %d\nGuild: %s\nTitulo: %s\n%s: %s\nBlack Skull: %s gold\nXP Mobwin: %s XP",
+	reply := fmt.Sprintf(
+		"Info Rucoy\n\nNome: %s\nLevel: %d\nGuild: %s\nTitulo: %s\n%s: %s\nBlack Skull: %s gold\nMobwin: %s XP",
 		info.Name,
 		info.Level,
 		info.Guild,
@@ -121,7 +121,12 @@ func RucoyInfo(m *messages.Message) {
 		statusValue,
 		formatRucoyNumber(levelTableEntry.GoldBlackOneNeeded),
 		formatRucoyNumber(absRucoyNumber(levelTableEntry.ExpLoss)),
-	), emojis.Success)
+	)
+	if len(info.RecentPVP) > 0 {
+		reply += "\n\nPVP recente:\n- " + strings.Join(info.RecentPVP, "\n- ")
+	}
+
+	m.Reply(reply, emojis.Success)
 }
 
 func fetchRucoyLevelTableEntry(m *messages.Message, level int) (RucoyLevelTableEntry, error) {

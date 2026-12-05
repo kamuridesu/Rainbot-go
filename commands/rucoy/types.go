@@ -36,6 +36,7 @@ type RucoyCharacterInfo struct {
 	Guild      string
 	Title      string
 	LastOnline string
+	RecentPVP  []string
 }
 
 type RucoyStatsGuildResponse struct {
@@ -49,6 +50,7 @@ type RucoyStatsGuildPlayer struct {
 
 type RucoyLevelTableEntry struct {
 	Level              int   `json:"level"`
+	Exp                int64 `json:"exp"`
 	ExpLoss            int64 `json:"expLoss"`
 	GoldBlackOneNeeded int64 `json:"goldBlackOneNeeded"`
 }

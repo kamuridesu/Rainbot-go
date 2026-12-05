@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -53,24 +52,29 @@ func Uplevel(m *messages.Message) {
 		return
 	}
 
-	params := url.Values{}
-	params.Set("fromLevel", strconv.Itoa(fromLevel))
-	params.Set("toLevel", strconv.Itoa(toLevel))
-
-	requestURL := rucoyStatsApiURL + "/api/calculator/amount-exp?" + params.Encode()
-
-	var result string
-	err = utils.SendGETRequest(m.Ctx, http.DefaultClient, requestURL, &result, nil)
+	var levelTable []RucoyLevelTableEntry
+	err = utils.SendGETRequest(m.Ctx, http.DefaultClient, rucoyStatsApiURL+"/api/calculator/experiences", &levelTable, nil)
 	if err != nil {
 		m.Reply("Erro ao calcular uplevel: "+err.Error(), emojis.Fail)
 		return
 	}
 
-	xpNeeded, err := strconv.ParseInt(strings.TrimSpace(result), 10, 64)
-	if err != nil {
-		m.Reply("Erro ao ler XP retornado pelo RucoyStats.", emojis.Fail)
+	fromXP, toXP, foundFrom, foundTo := int64(0), int64(0), false, false
+	for _, entry := range levelTable {
+		switch entry.Level {
+		case fromLevel:
+			fromXP = entry.Exp
+			foundFrom = true
+		case toLevel:
+			toXP = entry.Exp
+			foundTo = true
+		}
+	}
+	if !foundFrom || !foundTo {
+		m.Reply("Nao encontrei um dos levels na tabela de XP do RucoyStats.", emojis.Fail)
 		return
 	}
+	xpNeeded := toXP - fromXP
 
 	estimatedTime := formatRucoyDuration(xpNeeded, xpPerHour)
 	reply := fmt.Sprintf(
